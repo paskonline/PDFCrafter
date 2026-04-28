@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,14 @@
     
     <!-- Tailwind CSS for styling -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {},
+            },
+        }
+    </script>
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -24,9 +32,10 @@
         body { font-family: 'Outfit', sans-serif; }
         
         /* Custom scrollbar for better aesthetics */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         
         .page-checkbox {
@@ -44,6 +53,11 @@
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 10;
             box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .dark .page-checkbox {
+            background-color: rgba(30, 41, 59, 0.95);
+            border-color: #475569;
         }
 
         .page-card:hover {
@@ -71,112 +85,187 @@
             margin-top: -2px;
         }
 
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.65);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.6);
-        }
+        /* Hide scrollbar for clean horizontal scroll on mobile toolbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
+
+    <!-- Theme Initialization Script (Runs immediately to prevent flash) -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
 </head>
-<body class="min-h-screen text-slate-800 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-purple-100 via-slate-50 to-indigo-100 selection:bg-purple-200">
+<body class="min-h-screen text-slate-800 dark:text-slate-100 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-purple-100 via-slate-50 to-indigo-100 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-900 selection:bg-purple-200 dark:selection:bg-violet-900/50 transition-colors duration-500">
 
     <!-- Header -->
-    <header class="sticky top-4 z-40 max-w-7xl mx-4 lg:mx-auto glass-panel shadow-sm rounded-2xl transition-all duration-300">
-        <div class="px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-3">
-                <div class="p-2.5 bg-gradient-to-br from-violet-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-200">
-                    <i data-lucide="file-output" class="text-white w-5 h-5"></i>
+    <header class="sticky top-0 sm:top-4 z-40 max-w-7xl mx-0 sm:mx-4 lg:mx-auto bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-b sm:border border-white/60 dark:border-slate-700/60 shadow-sm sm:rounded-2xl transition-all duration-300">
+        <div class="px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4">
+            <div class="flex items-center justify-between w-full sm:w-auto gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 sm:p-2.5 bg-gradient-to-br from-violet-500 to-indigo-600 rounded-xl shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40">
+                        <i data-lucide="file-output" class="text-white w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-700 to-indigo-700 dark:from-violet-400 dark:to-indigo-400 tracking-tight">PDF Crafter</h1>
                 </div>
-                <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-700 to-indigo-700 tracking-tight">PDF Crafter</h1>
+                
+                <!-- Dark Mode Toggle (Mobile right, Desktop inline) -->
+                <button onclick="toggleTheme()" class="p-2 text-slate-500 hover:text-violet-600 dark:text-slate-400 dark:hover:text-violet-400 bg-white/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-700 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-all sm:hidden">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
             </div>
             
-            <!-- Action Toolbar (Hidden until PDF is loaded) -->
-            <div id="action-toolbar" class="hidden flex items-center gap-2 sm:gap-3 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0">
-                <span id="selection-count" class="text-sm font-semibold text-slate-600 hidden md:block px-2">0 pages selected</span>
-                <button onclick="selectAll()" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-white/80 hover:bg-white rounded-xl shadow-sm border border-slate-200 transition-all hover:shadow hover:-translate-y-0.5">
-                    Select All
-                </button>
-                <button onclick="clearSelection()" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-white/80 hover:bg-white rounded-xl shadow-sm border border-slate-200 transition-all hover:shadow hover:-translate-y-0.5">
-                    Clear
-                </button>
-                <button onclick="exportPdf()" id="export-btn" class="flex items-center gap-2 px-5 py-2 text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    Export PDF
-                </button>
-                <button onclick="resetApp()" class="p-2.5 text-slate-400 hover:text-rose-500 bg-white/80 hover:bg-rose-50 rounded-xl shadow-sm border border-slate-200 transition-all transform hover:-translate-y-0.5" title="Start Over">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                <!-- Action Toolbar (Hidden until PDF is loaded) -->
+                <div id="action-toolbar" class="hidden flex items-center gap-2 sm:gap-3 shrink-0">
+                    <span id="selection-count" class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 px-1 sm:px-2 whitespace-nowrap">0 pages selected</span>
+                    <button onclick="selectAll()" class="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 rounded-xl shadow-sm border border-slate-200 dark:border-slate-600 transition-all hover:shadow hover:-translate-y-0.5 whitespace-nowrap">
+                        Select All
+                    </button>
+                    <button onclick="clearSelection()" class="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 rounded-xl shadow-sm border border-slate-200 dark:border-slate-600 transition-all hover:shadow hover:-translate-y-0.5 whitespace-nowrap">
+                        Clear
+                    </button>
+                    <button onclick="exportPdf()" id="export-btn" class="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-xl shadow-md shadow-indigo-200 dark:shadow-indigo-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5 whitespace-nowrap">
+                        <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                        Export PDF
+                    </button>
+                    <button onclick="resetApp()" class="p-1.5 sm:p-2.5 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 bg-white/80 dark:bg-slate-800/80 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-xl shadow-sm border border-slate-200 dark:border-slate-600 transition-all transform hover:-translate-y-0.5 shrink-0" title="Start Over">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Dark Mode Toggle (Desktop) -->
+                <button onclick="toggleTheme()" class="hidden sm:flex p-2 sm:p-2.5 text-slate-500 hover:text-violet-600 dark:text-slate-400 dark:hover:text-violet-400 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 rounded-xl shadow-sm border border-slate-200 dark:border-slate-600 transition-all transform hover:-translate-y-0.5 shrink-0 ml-auto" title="Toggle Theme">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- Main Content Area -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         
         <!-- Upload Section -->
-        <div id="upload-section" class="max-w-2xl mx-auto mt-8 sm:mt-16">
-            <div class="border-2 border-dashed border-indigo-200 rounded-[2rem] glass-panel p-12 text-center hover:border-violet-400 transition-all duration-300 cursor-pointer shadow-xl shadow-indigo-100/50 relative group"
+        <div id="upload-section" class="max-w-2xl mx-auto mt-4 sm:mt-12">
+            <div class="border-2 border-dashed border-indigo-200 dark:border-slate-600 rounded-[2rem] bg-white/60 dark:bg-slate-800/40 backdrop-blur-md p-8 sm:p-12 text-center hover:border-violet-400 dark:hover:border-violet-500 transition-all duration-300 cursor-pointer shadow-xl shadow-indigo-100/50 dark:shadow-slate-900/50 relative group"
                  onclick="document.getElementById('file-input').click()"
-                 ondragover="event.preventDefault(); this.classList.add('border-violet-500', 'bg-white/80', 'scale-[1.02]')"
-                 ondragleave="this.classList.remove('border-violet-500', 'bg-white/80', 'scale-[1.02]')"
+                 ondragover="event.preventDefault(); this.classList.add('border-violet-500', 'bg-white/90', 'dark:bg-slate-800/90', 'scale-[1.02]')"
+                 ondragleave="this.classList.remove('border-violet-500', 'bg-white/90', 'dark:bg-slate-800/90', 'scale-[1.02]')"
                  ondrop="handleDrop(event)">
                 
                 <input type="file" id="file-input" accept="application/pdf" class="hidden" onchange="handleFileSelect(event)">
                 
-                <div class="w-20 h-20 bg-gradient-to-br from-violet-100 to-indigo-50 text-violet-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform duration-300">
-                    <i data-lucide="file-up" class="w-10 h-10"></i>
+                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-violet-100 to-indigo-50 dark:from-slate-700 dark:to-slate-800 text-violet-600 dark:text-violet-400 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-inner group-hover:scale-110 transition-transform duration-300">
+                    <i data-lucide="file-up" class="w-8 h-8 sm:w-10 sm:h-10"></i>
                 </div>
-                <h2 class="text-2xl font-bold text-slate-800 mb-3">Drop your PDF here</h2>
-                <p class="text-slate-500 text-sm mb-8 font-medium">or click to browse from your device</p>
-                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100/80 text-xs text-slate-600 font-medium border border-slate-200 shadow-sm">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i> Password protected PDFs supported
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2 sm:mb-3">Drop your PDF here</h2>
+                <p class="text-slate-500 dark:text-slate-400 text-sm mb-6 sm:mb-8 font-medium">or click to browse from your device</p>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-slate-100/80 dark:bg-slate-900/80 text-xs text-slate-600 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <i data-lucide="shield-check" class="w-3 h-3 sm:w-4 sm:h-4 text-emerald-500"></i> Password protected PDFs supported
                 </div>
             </div>
         </div>
 
         <!-- Loading Indicator -->
-        <div id="loading-section" class="hidden flex flex-col items-center justify-center py-32">
-            <div class="relative w-16 h-16 mb-6">
-                <div class="absolute inset-0 rounded-full border-t-4 border-violet-500 animate-spin opacity-80"></div>
-                <div class="absolute inset-2 rounded-full border-r-4 border-indigo-400 animate-spin opacity-60" style="animation-direction: reverse; animation-duration: 1.5s;"></div>
+        <div id="loading-section" class="hidden flex flex-col items-center justify-center py-20 sm:py-32">
+            <div class="relative w-12 h-12 sm:w-16 sm:h-16 mb-4 sm:mb-6">
+                <div class="absolute inset-0 rounded-full border-t-4 border-violet-500 dark:border-violet-400 animate-spin opacity-80"></div>
+                <div class="absolute inset-2 rounded-full border-r-4 border-indigo-400 dark:border-indigo-300 animate-spin opacity-60" style="animation-direction: reverse; animation-duration: 1.5s;"></div>
             </div>
-            <p id="loading-text" class="text-slate-600 font-semibold text-lg tracking-wide">Processing PDF...</p>
+            <p id="loading-text" class="text-slate-600 dark:text-slate-300 font-semibold text-base sm:text-lg tracking-wide">Processing PDF...</p>
         </div>
 
         <!-- Pages Grid -->
-        <div id="pages-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+        <div id="pages-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             <!-- Thumbnails will be injected here -->
         </div>
 
     </main>
 
+    <!-- Intro / How to Use Modal -->
+    <div id="intro-modal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-opacity">
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-slate-700/50 max-w-lg w-full p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-300 relative overflow-hidden">
+            <!-- Decorative background element -->
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-violet-400/20 dark:bg-violet-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex items-center gap-4 mb-6 relative">
+                <div class="w-12 h-12 bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-300 rounded-2xl flex items-center justify-center shadow-inner">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">Welcome to PDF Crafter</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Extract pages fast & securely</p>
+                </div>
+            </div>
+            
+            <div class="space-y-4 mb-8 relative">
+                <div class="flex items-start gap-3">
+                    <div class="mt-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 p-1.5 rounded-lg shrink-0"><i data-lucide="upload" class="w-4 h-4"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">1. Upload your file</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Drag & drop or select any PDF document. Everything is processed locally in your browser.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="mt-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 p-1.5 rounded-lg shrink-0"><i data-lucide="key" class="w-4 h-4"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">2. Unlock (if needed)</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">If the file is password protected, you'll be asked to unlock it so we can read the pages.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="mt-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 p-1.5 rounded-lg shrink-0"><i data-lucide="mouse-pointer-click" class="w-4 h-4"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">3. Select pages</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Click the thumbnails of the pages you want to keep.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="mt-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 p-1.5 rounded-lg shrink-0"><i data-lucide="download" class="w-4 h-4"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">4. Export unlocked file</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Download your new PDF. Passwords will be automatically removed from the exported file!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="closeIntro()" class="w-full px-5 py-3 text-sm sm:text-base font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-xl transition-all shadow-md shadow-indigo-200 dark:shadow-none transform hover:-translate-y-0.5 relative">
+                Got it, let's start!
+            </button>
+        </div>
+    </div>
+
     <!-- Password Modal -->
-    <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-opacity">
-        <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 max-w-md w-full p-8 animate-in fade-in zoom-in-95 duration-300">
+    <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-opacity">
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-slate-700/50 max-w-md w-full p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-300">
             <div class="flex items-center gap-4 mb-6">
-                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center shadow-inner">
+                <div class="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-2xl flex items-center justify-center shadow-inner">
                     <i data-lucide="lock" class="w-6 h-6"></i>
                 </div>
                 <div>
-                    <h3 class="text-xl font-bold text-slate-800">Protected Document</h3>
-                    <p class="text-xs text-slate-500 font-medium">Encryption detected</p>
+                    <h3 class="text-xl font-bold text-slate-800 dark:text-slate-100">Protected Document</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Encryption detected</p>
                 </div>
             </div>
-            <p class="text-sm text-slate-600 mb-6 leading-relaxed">This file is password protected. Please enter the password to view and extract pages. <br><span class="text-xs text-emerald-600 font-medium mt-2 inline-block bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100">The exported file will be saved without a password.</span></p>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">This file is password protected. Please enter the password to view and extract pages. <br><span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-2 inline-block bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded-md border border-emerald-100 dark:border-emerald-800/50">The exported file will be saved without a password.</span></p>
             
             <form onsubmit="submitPassword(event)">
                 <div class="relative mb-2">
-                    <i data-lucide="key" class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4"></i>
-                    <input type="password" id="pdf-password" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all font-medium" placeholder="Enter document password">
+                    <i data-lucide="key" class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4"></i>
+                    <input type="password" id="pdf-password" class="w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500" placeholder="Enter document password">
                 </div>
-                <p id="password-error" class="text-rose-500 text-sm hidden mb-6 font-medium flex items-center gap-1 mt-2"><i data-lucide="alert-circle" class="w-4 h-4"></i> Incorrect password. Try again.</p>
+                <p id="password-error" class="text-rose-500 dark:text-rose-400 text-sm hidden mb-6 font-medium flex items-center gap-1 mt-2"><i data-lucide="alert-circle" class="w-4 h-4"></i> Incorrect password. Try again.</p>
                 
                 <div class="mt-8 flex justify-end gap-3">
-                    <button type="button" onclick="cancelPassword()" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    <button type="button" onclick="cancelPassword()" class="px-5 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-xl transition-all shadow-md shadow-indigo-200 hover:shadow-lg transform hover:-translate-y-0.5">
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-xl transition-all shadow-md shadow-indigo-200 dark:shadow-none hover:shadow-lg transform hover:-translate-y-0.5">
                         Unlock File
                     </button>
                 </div>
@@ -185,23 +274,42 @@
     </div>
 
     <!-- Export Success Modal -->
-    <div id="success-modal" class="hidden fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-opacity">
-        <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 max-w-sm w-full p-8 text-center animate-in fade-in zoom-in-95 duration-300">
-            <div class="w-20 h-20 bg-gradient-to-br from-emerald-100 to-teal-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner relative">
-                <i data-lucide="check" class="w-10 h-10 relative z-10"></i>
-                <div class="absolute inset-0 border-4 border-emerald-200 rounded-full animate-ping opacity-20"></div>
+    <div id="success-modal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-opacity">
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-slate-700/50 max-w-sm w-full p-6 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-300">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-emerald-100 to-teal-50 dark:from-emerald-900/40 dark:to-teal-900/20 text-emerald-500 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-inner relative">
+                <i data-lucide="check" class="w-8 h-8 sm:w-10 sm:h-10 relative z-10"></i>
+                <div class="absolute inset-0 border-4 border-emerald-200 dark:border-emerald-700/50 rounded-full animate-ping opacity-20"></div>
             </div>
-            <h3 class="text-2xl font-bold text-slate-800 mb-3">Export Complete!</h3>
-            <div id="success-message" class="text-sm text-slate-600 mb-8 leading-relaxed font-medium">Your new PDF has been generated successfully without a password.</div>
-            <button onclick="closeSuccessModal()" class="w-full px-5 py-3 text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-xl transition-all shadow-md shadow-emerald-200 hover:shadow-lg transform hover:-translate-y-0.5">
+            <h3 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2 sm:mb-3">Export Complete!</h3>
+            <div id="success-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 sm:mb-8 leading-relaxed font-medium">Your new PDF has been generated successfully without a password.</div>
+            <button onclick="closeSuccessModal()" class="w-full px-5 py-2.5 sm:py-3 text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-xl transition-all shadow-md shadow-emerald-200 dark:shadow-none hover:shadow-lg transform hover:-translate-y-0.5">
                 Awesome, thanks!
             </button>
         </div>
     </div>
 
     <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
+        // Initialize Theme Toggle
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // Initialize Intro Modal
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Show intro if not seen before
+            if (!localStorage.getItem('pdfCrafterIntroSeen')) {
+                showModal('intro-modal');
+            }
+        });
+
+        function closeIntro() {
+            localStorage.setItem('pdfCrafterIntroSeen', 'true');
+            hideModal('intro-modal');
+        }
 
         // Setup PDF.js worker
         const pdfjsLib = window['pdfjs-dist/build/pdf'];
@@ -219,7 +327,7 @@
 
         function handleDrop(event) {
             event.preventDefault();
-            event.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+            event.currentTarget.classList.remove('border-violet-500', 'bg-white/90', 'dark:bg-slate-800/90', 'scale-[1.02]');
             const file = event.dataTransfer.files[0];
             if (file && file.type === "application/pdf") {
                 processFile(file);
@@ -296,7 +404,7 @@
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
                 // Create container
                 const card = document.createElement('div');
-                card.className = "page-card relative bg-white/80 backdrop-blur-sm border-2 border-slate-100 rounded-2xl overflow-hidden cursor-pointer shadow-sm flex flex-col group select-none transition-all duration-300";
+                card.className = "page-card relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-2 border-slate-100 dark:border-slate-700 rounded-2xl overflow-hidden cursor-pointer shadow-sm flex flex-col group select-none transition-all duration-300";
                 card.onclick = () => togglePage(pageNum, card);
                 
                 // Checkbox indicator
@@ -310,23 +418,25 @@
                 label.textContent = `Page ${pageNum}`;
                 card.appendChild(label);
 
-                // Canvas wrapper
+                // Canvas wrapper (Keep background lighter even in dark mode to mimic paper)
                 const canvasWrapper = document.createElement('div');
-                canvasWrapper.className = "flex-1 flex items-center justify-center p-3 bg-slate-50/50 min-h-[180px] relative overflow-hidden";
+                canvasWrapper.className = "flex-1 flex items-center justify-center p-2 sm:p-3 bg-slate-50 dark:bg-slate-900 min-h-[140px] sm:min-h-[180px] relative overflow-hidden";
                 
                 const canvas = document.createElement('canvas');
-                canvas.className = "max-w-full max-h-full drop-shadow-md rounded shadow-slate-300/50 group-hover:scale-[1.03] transition-transform duration-500";
+                // bg-white ensures standard PDFs without explicit backgrounds look like white paper
+                canvas.className = "max-w-full max-h-full drop-shadow-md rounded shadow-slate-300/50 dark:shadow-none bg-white group-hover:scale-[1.03] transition-transform duration-500";
                 canvasWrapper.appendChild(canvas);
                 card.appendChild(canvasWrapper);
                 grid.appendChild(card);
 
-                // Render page to canvas (Async but we don't await strictly to let UI paint)
+                // Render page to canvas
                 renderPageToCanvas(pageNum, canvas).catch(console.error);
             }
 
             hideLoading();
             showSection('pages-grid');
             document.getElementById('action-toolbar').classList.remove('hidden');
+            document.getElementById('action-toolbar').classList.add('flex');
             updateSelectionUI();
         }
 
@@ -336,7 +446,7 @@
             
             // Calculate scale to make thumbnails relatively small to save memory
             const viewport = page.getViewport({ scale: 1.0 });
-            const desiredWidth = 200;
+            const desiredWidth = window.innerWidth < 640 ? 150 : 200; // Smaller thumbnails on mobile
             const scale = desiredWidth / viewport.width;
             const scaledViewport = page.getViewport({ scale: scale });
 
@@ -498,8 +608,8 @@
                 const msgEl = document.getElementById('success-message');
                 if (useImageFallback) {
                     msgEl.innerHTML = `Your new PDF has been generated successfully without a password.
-                        <div class="text-xs text-yellow-700 bg-yellow-50 border border-yellow-200 p-3 rounded-lg mt-3 text-left">
-                            <b>Note:</b> Because the original file used advanced encryption, pages were extracted as high-quality images. This ensures formatting is preserved and prevents Adobe Acrobat font errors.
+                        <div class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800/50 p-3 rounded-xl mt-4 text-left shadow-sm">
+                            <b>Note:</b> Because the original file used advanced encryption, pages were extracted as high-quality images to preserve formatting and bypass Adobe Acrobat errors.
                         </div>`;
                 } else {
                     msgEl.innerHTML = "Your new PDF has been generated successfully without a password.";
@@ -528,6 +638,7 @@
             
             hideSection('pages-grid');
             document.getElementById('action-toolbar').classList.add('hidden');
+            document.getElementById('action-toolbar').classList.remove('flex');
             hideLoading();
             showSection('upload-section');
         }
@@ -555,10 +666,12 @@
 
         function showModal(id) {
             document.getElementById(id).classList.remove('hidden');
+            document.getElementById(id).classList.add('flex');
         }
 
         function hideModal(id) {
             document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
         }
 
         function closeSuccessModal() {
